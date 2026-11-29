@@ -43,7 +43,7 @@ export async function ensureFirstRun(cwd) {
         console.log(hardware.note);
         const model = (await question(`Modello consigliato [${hardware.suggestedModel}]: `)) || hardware.suggestedModel;
         values = { provider: "ollama", model, defaultPermission: "ask" };
-        console.log("Assicurati che il runtime locale sia attivo, poi xevion lo usera' senza chiamate a servizi esterni.");
+        console.log("Il runtime locale resta sul tuo computer: nessuna chiamata a servizi esterni.");
     }
     const config = configSchema.parse(values);
     const path = globalConfigPath();

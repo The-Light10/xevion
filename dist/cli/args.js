@@ -32,6 +32,8 @@ export function parseArgs(argv) {
             result.command = "run";
         else if (arg === "sessions")
             result.command = "sessions";
+        else if (arg === "setup")
+            result.command = "setup";
         else if (!arg.startsWith("-"))
             promptParts.push(arg);
     }
@@ -43,6 +45,7 @@ export const HELP = `xevion - agente di coding da terminale
 Uso:
   xevion                       avvia la sessione interattiva
   xevion run "prompt"          esegue un task e termina
+  xevion setup                 installa/ripara runtime locale e modello
   xevion sessions              elenca le sessioni salvate
 
 Opzioni:
@@ -53,7 +56,7 @@ Opzioni:
       --session ID           riprende una sessione
       --fallback             forza il protocollo tool-call JSON
       --ascii                interfaccia solo ASCII
-  -y, --yes                  accetta automaticamente i permessi
+  -y, --yes                  accetta permessi e download automatici
   -h, --help                 questa guida
   -v, --version              versione
 

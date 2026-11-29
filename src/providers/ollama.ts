@@ -65,16 +65,28 @@ export const ollamaProvider: Provider = {
     if (opts.temperature !== undefined) body.options = { temperature: opts.temperature };
 
     let response: Response;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 60_000);
+    const abortRequest = (): void => controller.abort();
+    opts.signal?.addEventListener("abort", abortRequest, { once: true });
     try {
       response = await fetch(`${base}/api/chat`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
-        signal: opts.signal,
+        signal: controller.signal,
       });
     } catch (error) {
-      if ((error as Error).name === "AbortError") return;
-      throw new Error(`Runtime locale non raggiungibile: ${(error as Error).message}`);
+      if ((error as Error).name === "AbortError") {
+        if (opts.signal?.aborted) return;
+        throw new Error(`Timeout del runtime locale su ${base}. Esegui \`xevion setup\` o avvia Ollama.`);
+      }
+      throw new Error(
+        `Runtime locale non raggiungibile su ${base}: ${(error as Error).message}. Esegui \`xevion setup\` o avvia Ollama.`,
+      );
+    } finally {
+      clearTimeout(timer);
+      opts.signal?.removeEventListener("abort", abortRequest);
     }
     if (!response.ok) {
       const detail = await response.text().catch(() => "");

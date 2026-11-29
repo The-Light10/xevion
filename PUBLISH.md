@@ -3,11 +3,22 @@
 ## Stato attuale
 
 - Repo pubblico: https://github.com/The-Light10/xevion
-- Release: https://github.com/The-Light10/xevion/releases/tag/v0.1.2
+- Release: https://github.com/The-Light10/xevion/releases/tag/v0.1.3
 - Nome npm: `xevion` (account npm `the_ligh10`, indipendente dal nome GitHub).
 - Canale di distribuzione: **solo npm** (`npm install -g xevion`).
+- Runtime locale: il `postinstall` scarica Ollama (~180 MB) sulle installazioni globali; il modello viene scaricato al primo avvio con conferma.
 - CI: Ubuntu, macOS, Windows × Node 20/22 (`.github/workflows/ci.yml`).
 - Nessuna telemetria: la rete resta solo verso il provider scelto o download espliciti.
+
+## Runtime locale automatico
+
+- `src/postinstall.ts` viene eseguito da `npm install -g xevion`. Se `npm_config_global` non è `true`, non fa nulla (quindi `npm ci` in sviluppo non scarica il runtime).
+- Il runtime ufficiale viene salvato in `~/Library/Caches/xevion/runtime/ollama` su macOS (o nella cache XDG/LocalAppData sulle altre piattaforme).
+- Al primo `xevion`, `src/cli/setup.ts` avvia il runtime e, se manca, propone il download del modello.
+- `xevion setup` ripete l'operazione in modo esplicito. `--yes` accetta i download senza prompt.
+- Per saltare il download durante l'installazione: `XEVION_SKIP_RUNTIME=1 npm install -g xevion`.
+- Con npm 12 i lifecycle script sono bloccati di default: se il `postinstall` viene saltato, il runtime viene scaricato al primo avvio.
+- Se Ollama è già installato (PATH o app macOS), Xevion lo rileva e non scarica nulla.
 
 ## 1. Controlli locali
 
@@ -50,7 +61,8 @@ npx -y npm@latest stage list xevion
 npx -y npm@latest stage approve <STAGE_ID>
 ```
 
-In alternativa: npmjs.com → **Staged Packages** → **Approve**.
+In alternativa: npmjs.com → **Staged Packages** → **Approve**
+(https://www.npmjs.com/settings/the_ligh10/staged-packages).
 
 ### Via locale (alternativa)
 
@@ -68,6 +80,14 @@ npm stage approve <STAGE_ID>
 npm view xevion version
 npm install -g xevion
 xevion --version
+xevion setup
+```
+
+`xevion setup` verifica runtime e modello. Per un test completo del percorso automatico, su una macchina senza Ollama:
+
+```bash
+XEVION_SKIP_RUNTIME=1 npm install -g xevion
+xevion setup --yes
 ```
 
 ## Aggiornamenti futuri
@@ -75,6 +95,6 @@ xevion --version
 1. Aggiorna `version` in `package.json` e `package-lock.json` con `npm version X.Y.Z --no-git-tag-version`.
 2. Esegui `npm run build` per aggiornare la `dist/` committata.
 3. Commit e push.
-4. Nuova Release con tag `vX.Y.Z` → publish automatico.
+4. Nuova Release con tag `vX.Y.Z` → staging automatico; poi approva da npmjs.com.
 
 Il workflow CI continua a girare su ogni push e pull request, indipendentemente dal publish.

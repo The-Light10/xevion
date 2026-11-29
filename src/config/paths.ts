@@ -27,6 +27,8 @@ export function stateHome(): string {
 }
 
 export function cacheHome(): string {
+  const override = envHome("XEVION_CACHE_HOME");
+  if (override) return override;
   if (process.platform === "win32") {
     return join(envHome("LOCALAPPDATA") ?? join(homedir(), "AppData", "Local"), "xevion", "cache");
   }
