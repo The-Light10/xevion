@@ -2,6 +2,8 @@
 import { createInterface } from "node:readline/promises";
 import { HELP, parseArgs } from "./args.js";
 import { ensureFirstRun } from "./wizard.js";
+import { ensureLocalRuntime } from "./setup.js";
+import { VERSION } from "../version.js";
 import { configSchema } from "../config/schema.js";
 import { globalConfigPath } from "../config/paths.js";
 import { loadInstructions } from "../config/load.js";
@@ -16,7 +18,6 @@ import { defaultPolicy } from "../permissions/policy.js";
 import { Renderer } from "../tui/render.js";
 import { appendMessages, createSession, exportMarkdown, listSessions, readSession } from "../sessions/store.js";
 import { redact } from "../security/redact.js";
-const VERSION = "0.1.2";
 async function main() {
     const args = parseArgs(process.argv.slice(2));
     if (args.command === "help") {
@@ -43,6 +44,14 @@ async function main() {
             baseUrl: args.baseUrl ?? config.baseUrl,
             apiKeyEnv: args.apiKeyEnv ?? config.apiKeyEnv,
         });
+    }
+    if (args.command === "setup") {
+        await ensureLocalRuntime(config, { autoYes: args.yes });
+        console.log("Runtime locale pronto.");
+        return 0;
+    }
+    if (config.provider === "ollama") {
+        await ensureLocalRuntime(config, { autoYes: args.yes });
     }
     const renderer = new Renderer(args.ascii || config.asciiOnly);
     const local = config.provider === "ollama";
