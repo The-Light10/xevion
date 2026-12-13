@@ -73,3 +73,17 @@ export function exportMarkdown(id: string): string {
   }
   return lines.join("\n");
 }
+
+/** Riscrive la sessione (usato da /undo e /compact). */
+export function rewriteSession(meta: SessionMeta, messages: Message[]): void {
+  const lines = [
+    JSON.stringify({ type: "meta", value: meta } as RecordLine),
+    ...messages.map((message) => JSON.stringify({ type: "message", value: message } as RecordLine)),
+  ];
+  writeFileSync(fileFor(meta.id), `${lines.join("\n")}\n`, "utf8");
+}
+
+/** Ultima sessione avviata nella cartella indicata. */
+export function latestSessionFor(cwd: string): SessionMeta | undefined {
+  return listSessions().find((session) => session.cwd === cwd);
+}

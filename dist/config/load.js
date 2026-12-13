@@ -15,6 +15,9 @@ function readJson(path) {
         return undefined;
     }
 }
+export function readGlobalConfig() {
+    return readJson(globalConfigPath()) ?? {};
+}
 export function loadConfig(cwd) {
     const global = readJson(globalConfigPath()) ?? {};
     const project = readJson(projectConfigPath(cwd)) ?? {};

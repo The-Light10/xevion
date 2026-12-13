@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0a0c12"/><stop offset="1" stop-color="#121826"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="120" y1="120" x2="300" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a78bfa"/><stop offset="0.52" stop-color="#5b9cff"/><stop offset="1" stop-color="#3ad6c6"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="240" cy="220" r="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5b9cff" stop-opacity="0.16"/><stop offset="1" stop-color="#5b9cff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <path fill="url(#mark)" d="M110 132h46L210 213l54-81h46L225 246l88 126h-46l-57-82-57 82h-46l88-126-103-114Z"/>
+  <text x="110" y="470" fill="#edf0f8" font-family="Inter, system-ui, sans-serif" font-size="82" font-weight="750" letter-spacing="10">XEVION</text>
+  <text x="112" y="525" fill="#8f9ab2" font-family="Inter, system-ui, sans-serif" font-size="30">Code without limits.</text>
+  <rect x="110" y="565" width="180" height="3" rx="1.5" fill="url(#mark)"/>
+</svg>

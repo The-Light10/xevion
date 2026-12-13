@@ -15,6 +15,10 @@ function readJson(path: string): Record<string, unknown> | undefined {
   }
 }
 
+export function readGlobalConfig(): Record<string, unknown> {
+  return readJson(globalConfigPath()) ?? {};
+}
+
 export function loadConfig(cwd: string): XevionConfig {
   const global = readJson(globalConfigPath()) ?? {};
   const project = readJson(projectConfigPath(cwd)) ?? {};

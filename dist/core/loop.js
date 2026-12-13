@@ -1,13 +1,17 @@
 import { decide } from "../permissions/policy.js";
 import { toolSpec } from "../tools/types.js";
 import { redact } from "../security/redact.js";
-import { parseToolEnvelope } from "./fallback.js";
+import { fallbackInstructions, parseToolEnvelope, toPlainChat } from "./fallback.js";
+import { ToolsUnsupportedError } from "../providers/http.js";
 export async function runLoop(options) {
     const { provider, tools, policy, ask, emit, signal } = options;
     const messages = [...options.messages];
     const usage = { inputTokens: 0, outputTokens: 0, costUsd: 0 };
     let interrupted = false;
     let steps = 0;
+    let fallback = Boolean(options.fallbackToolCalling);
+    let fallbackActivated = false;
+    const specs = tools.map(toolSpec);
     for (let step = 0; step < options.maxSteps; step += 1) {
         if (signal?.aborted) {
             interrupted = true;
@@ -17,6 +21,9 @@ export async function runLoop(options) {
         if (messages.length > options.contextMessages) {
             const system = messages[0]?.role === "system" ? [messages[0]] : [];
             const tail = messages.slice(-(options.contextMessages - system.length));
+            // un risultato di tool senza la chiamata che lo precede e' rifiutato dai provider
+            while (tail.length > 1 && tail[0].role === "tool")
+                tail.shift();
             const removed = messages.length - system.length - tail.length;
             messages.splice(0, messages.length, ...system, ...tail);
             if (removed > 0)
@@ -26,14 +33,16 @@ export async function runLoop(options) {
             model: options.model,
             apiKey: options.apiKey,
             baseUrl: options.baseUrl,
-            format: options.fallbackToolCalling ? "json" : "auto",
+            format: "auto",
             signal,
+            onNotice: (text) => emit({ type: "info", text }),
         };
         let text = "";
         let calls = [];
         let final;
+        const outgoing = fallback ? toPlainChat(messages) : messages;
         try {
-            for await (const event of provider.stream(messages, tools.map(toolSpec), streamOpts)) {
+            for await (const event of provider.stream(outgoing, fallback ? [] : specs, streamOpts)) {
                 if (signal?.aborted) {
                     interrupted = true;
                     break;
@@ -51,31 +60,40 @@ export async function runLoop(options) {
                     usage.costUsd += event.costUsd ?? 0;
                     emit({ type: "usage", ...usage });
                 }
-                else if (event.type === "done") {
-                    // fine stream
-                }
             }
         }
         catch (error) {
             if (signal?.aborted)
                 interrupted = true;
+            else if (error instanceof ToolsUnsupportedError && !fallback && text === "") {
+                fallback = true;
+                fallbackActivated = true;
+                const note = fallbackInstructions(specs);
+                if (messages[0]?.role === "system")
+                    messages[0] = { ...messages[0], content: `${messages[0].content}\n\n${note}` };
+                else
+                    messages.unshift({ role: "system", content: note });
+                emit({ type: "info", text: "Il modello non supporta i tool nativi: passo al protocollo testuale" });
+                step -= 1;
+                continue;
+            }
             else
                 emit({ type: "error", text: error.message });
             break;
         }
         if (interrupted)
             break;
-        if (options.fallbackToolCalling && calls.length === 0) {
+        if (fallback && calls.length === 0) {
             const envelope = parseToolEnvelope(text);
             calls = envelope.calls;
             final = envelope.final;
-            if (calls.length > 0)
-                emit({ type: "info", text: "Protocollo di fallback attivato" });
         }
         if (calls.length === 0) {
             messages.push({ role: "assistant", content: final ?? text });
             break;
         }
+        if (text && !text.endsWith("\n"))
+            emit({ type: "text", text: "\n" });
         messages.push({ role: "assistant", content: text, toolCalls: calls });
         for (const call of calls) {
             if (signal?.aborted) {
@@ -100,11 +118,20 @@ export async function runLoop(options) {
                 emit({ type: "tool", status: "end", name: tool.name, ok: false, detail: result });
             }
             else {
-                const request = {
-                    tool: tool.name,
-                    args: parsed.value,
-                    preview: JSON.stringify(parsed.value, null, 2),
+                const ctx = {
+                    cwd: options.cwd,
+                    emit: (line) => emit({ type: "info", text: line }),
+                    signal,
                 };
+                let preview = JSON.stringify(parsed.value, null, 2);
+                try {
+                    if (tool.preview)
+                        preview = tool.preview(parsed.value, ctx);
+                }
+                catch {
+                    // l'errore vero emergera' dall'esecuzione del tool
+                }
+                const request = { tool: tool.name, args: parsed.value, preview };
                 const decision = decide(policy, request);
                 const granted = decision === "allow" || (decision === "ask" && (await ask(request)));
                 if (!granted) {
@@ -112,11 +139,6 @@ export async function runLoop(options) {
                     emit({ type: "tool", status: "end", name: tool.name, ok: false, detail: result });
                 }
                 else {
-                    const ctx = {
-                        cwd: options.cwd,
-                        emit: (line) => emit({ type: "info", text: line }),
-                        signal,
-                    };
                     try {
                         result = await tool.run(parsed.value, ctx);
                         emit({ type: "tool", status: "end", name: tool.name, ok: true });
@@ -132,6 +154,9 @@ export async function runLoop(options) {
         }
     }
     emit({ type: "done" });
-    return { messages, usage, steps, interrupted };
+    if (steps >= options.maxSteps && messages.at(-1)?.role === "tool") {
+        emit({ type: "info", text: `Raggiunto il limite di ${options.maxSteps} passi: scrivi "continua" per proseguire` });
+    }
+    return { messages, usage, steps, interrupted, fallbackActivated };
 }
 //# sourceMappingURL=loop.js.map

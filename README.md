@@ -1,83 +1,92 @@
 # Xevion
 
-Agente di coding autonomo da terminale. Locale e gratuito per default, cloud solo se lo scegli tu.
+Agente di coding autonomo da terminale che usa **modelli gratuiti**: in locale sul tuo computer (Ollama, LM Studio) oppure tramite i piani gratuiti dei provider cloud (OpenRouter, Groq, Google Gemini, Cerebras, Mistral). Se vuoi, anche i provider a pagamento.
 
-## Perché
-
-- Nessuna telemetria, nessun servizio di mediazione.
-- Nessuna rete se non verso il provider selezionato o per download espliciti di runtime/modelli.
-- Funziona offline con un modello locale.
-- Runtime locale gestito da Xevion: nessuna installazione separata di Ollama.
-- Le chiavi API non vengono mai salvate nei file di configurazione: si leggono da variabili d'ambiente (il keychain di sistema arriva nella fase 3).
-- Cross-platform: macOS, Linux, Windows.
+Legge e modifica i file del progetto, esegue comandi e cerca nel codice, chiedendo conferma prima di ogni modifica e mostrandoti il diff.
 
 ## Installazione
 
-Richiede solo Node.js 20 o superiore.
+Richiede Node.js 20 o superiore.
 
 ```bash
 npm install -g xevion
 xevion
 ```
 
-Non serve installare Ollama separatamente: al primo avvio Xevion scarica il runtime locale ufficiale (~180 MB) e, dopo conferma, il modello scelto (~4,7 GB per il 7B). I download mostrano una barra di progresso e restano nella cache dell'utente.
+Al primo avvio un wizard ti fa scegliere provider, chiave (se serve) e modello, leggendo l'elenco reale dei modelli disponibili.
 
-Al primo avvio parte un wizard: scegli **locale (gratis)** oppure **cloud (con chiave)**.
+## Provider gratuiti
 
-Se vuoi rifare o riparare l'installazione del runtime locale:
+| Provider | Tipo | Chiave | Note |
+|---|---|---|---|
+| `ollama` | locale | no | Offline. Xevion può scaricare runtime e modello per te (`xevion setup`). |
+| `lmstudio` | locale | no | Server locale di LM Studio su `127.0.0.1:1234`. |
+| `openrouter` | cloud | gratuita | Modelli `:free` e il router `openrouter/free`. Limiti giornalieri. |
+| `groq` | cloud | gratuita | Free tier molto veloce, limiti al minuto. |
+| `gemini` | cloud | gratuita | Free tier di Google AI Studio. |
+| `cerebras` | cloud | gratuita | Free tier con limiti giornalieri di token. |
+| `mistral` | cloud | gratuita | Piano Experiment. |
 
-```bash
-xevion setup
-```
+A pagamento: `openai`, `anthropic`, e `custom` per qualsiasi endpoint compatibile con OpenAI (vLLM, llama.cpp, LiteLLM...).
 
-Per saltare il download automatico del runtime durante `npm install -g`:
-
-```bash
-XEVION_SKIP_RUNTIME=1 npm install -g xevion
-```
-
-In quel caso il runtime verrà scaricato al primo `xevion` o con `xevion setup`. Se hai già Ollama installato, Xevion lo rileva e lo usa senza scaricare nulla.
-
-Con npm 12 i lifecycle script dei pacchetti sono bloccati di default. Xevion funziona comunque: se il `postinstall` viene saltato, il runtime viene scaricato al primo avvio. Per autorizzarlo già durante l'installazione:
-
-```bash
-npm install -g --allow-scripts=xevion xevion
-```
+I limiti dei piani gratuiti li decide il provider e possono cambiare. Quando un provider risponde "troppe richieste" (429), Xevion attende e riprova da solo.
 
 ## Uso
 
 ```bash
-xevion                        # sessione interattiva
-xevion run "aggiungi test al parser"   # task singolo, non interattivo
-xevion setup                  # installa/ripara runtime locale e modello
-xevion sessions               # sessioni salvate
+xevion                            # sessione interattiva
+xevion "spiega questo progetto"   # sessione che parte con un messaggio
+xevion run "aggiungi i test"      # task singolo, non interattivo
+xevion -c                         # riprende l'ultima sessione di questa cartella
+xevion connect                    # cambia provider/modello
+xevion providers                  # elenca i provider
+xevion models --free              # modelli gratuiti del provider corrente
+xevion models -p openrouter --free
+xevion auth login openrouter      # salva una chiave
+xevion setup                      # installa/ripara Ollama e il modello locale
 ```
 
-Opzioni principali: `--model`, `--provider`, `--base-url`, `--api-key-env`, `--session`, `--fallback`, `--ascii`, `--yes`.
+Opzioni principali: `-p/--provider`, `-m/--model`, `--base-url`, `--api-key-env`, `-s/--session`, `-c/--continue`, `--fallback`, `--ascii`, `-y/--yes`.
 
-Comandi in sessione: `/new /sessions /model /connect /models /cost /undo /compact /help /quit`.
+Comandi in sessione: `/connect`, `/models [free|filtro]`, `/model <numero o nome>`, `/providers`, `/new`, `/sessions`, `/cost`, `/undo`, `/compact`, `/export`, `/help`, `/quit`.
 
-## Provider supportati in questa versione
+**Ctrl+C** interrompe la risposta in corso senza chiudere la sessione; a prompt vuoto esce.
 
-- **Locale**: Ollama (`http://127.0.0.1:11434` di default). Xevion scarica e avvia automaticamente il runtime ufficiale se non lo trova.
-- **Cloud**: qualsiasi endpoint compatibile con l'API chat di OpenAI (OpenAI, OpenRouter, Groq, LM Studio, vLLM...).
+## Chiavi API
 
-I provider aggiuntivi e l'integrazione con il keychain di sistema sono previsti nelle fasi successive.
+L'ordine di ricerca è:
+
+1. la variabile d'ambiente del provider (`OPENROUTER_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`, `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`), oppure quella indicata da `apiKeyEnv`;
+2. il file `auth.json` creato da `xevion auth login` o dal wizard, separato dalla configurazione e con permessi `600` (leggibile solo dal tuo utente).
+
+La configurazione (`xevion.json`) non contiene mai chiavi. Le chiavi vengono oscurate nei log e nei messaggi inviati al modello.
+
+## Modelli senza tool calling
+
+Molti modelli gratuiti non supportano le chiamate di funzione native. Quando il provider le rifiuta, Xevion passa da solo a un protocollo testuale (blocchi `xevion-tool` con JSON) e continua il lavoro. Puoi forzarlo con `--fallback`.
 
 ## Configurazione
 
 - Globale: `~/.config/xevion/xevion.json` (Linux), `~/Library/Application Support/xevion/xevion.json` (macOS), `%APPDATA%\xevion\xevion.json` (Windows).
-- Di progetto: `xevion.json` nella root del repository.
+- Di progetto: `xevion.json` nella root del repository (sovrascrive la globale).
 - Istruzioni del progetto: `AGENTS.md` nella root.
 
-La configurazione non contiene chiavi API: il campo `apiKeyEnv` indica solo il nome della variabile d'ambiente da leggere.
+```json
+{
+  "provider": "openrouter",
+  "model": "openrouter/free",
+  "maxSteps": 40,
+  "defaultPermission": "ask",
+  "rules": [{ "tool": "bash", "commandPattern": "^npm test", "decision": "allow" }]
+}
+```
 
 ## Sicurezza
 
-- I comandi e le modifiche ai file chiedono conferma per default (`allow` / `ask` / `deny` per tool e pattern di comando).
+- Comandi e modifiche ai file chiedono conferma per default, con anteprima del diff. Rispondi `a` per consentire quel tool per il resto della sessione.
 - I percorsi sono limitati alla root del progetto salvo esplicita autorizzazione.
-- Segreti e chiavi vengono redatti da log e messaggi inviati al modello.
 - Contenuto di file, output di comandi e pagine web sono trattati come dati non fidati.
+- Nessuna telemetria: la rete viene usata solo verso il provider scelto o per i download che approvi.
 
 ## Sviluppo
 

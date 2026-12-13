@@ -1,4 +1,5 @@
 import { estimateCost } from "./registry.js";
+import { ToolsUnsupportedError, fetchWithRetry } from "./http.js";
 function toMessage(message) {
     if (message.role === "assistant" && message.toolCalls?.length) {
         return {
@@ -89,21 +90,17 @@ export const openAICompatibleProvider = {
             body.max_tokens = opts.maxTokens;
         let response;
         try {
-            response = await fetch(`${base}/chat/completions`, {
-                method: "POST",
-                headers,
-                body: JSON.stringify(body),
-                signal: opts.signal,
-            });
+            response = await fetchWithRetry(`${base}/chat/completions`, { method: "POST", headers, body: JSON.stringify(body), signal: opts.signal }, { signal: opts.signal, onRetry: opts.onNotice });
         }
         catch (error) {
-            if (error.name === "AbortError")
+            if (error.name === "AbortError" || opts.signal?.aborted)
                 return;
-            throw new Error(`Connessione al provider non riuscita: ${error.message}`);
-        }
-        if (!response.ok) {
-            const detail = await response.text().catch(() => "");
-            throw new Error(`Provider HTTP ${response.status}: ${detail.slice(0, 500)}`);
+            if (error instanceof ToolsUnsupportedError)
+                throw error;
+            if (error instanceof TypeError) {
+                throw new Error(`Connessione a ${base} non riuscita: ${error.cause?.message ?? error.message}`);
+            }
+            throw error;
         }
         const partials = new Map();
         for await (const data of sseEvents(response, opts.signal)) {

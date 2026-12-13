@@ -1,0 +1,17 @@
+{
+  "name": "xevion-site",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Official website for Xevion, the terminal-first AI coding client",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node scripts/test.mjs",
+    "dev": "npm run build && node scripts/serve.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

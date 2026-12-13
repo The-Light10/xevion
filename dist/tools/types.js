@@ -20,6 +20,9 @@ export function defineTool(definition) {
         run(args, ctx) {
             return definition.run(args, ctx);
         },
+        preview: definition.preview
+            ? (args, ctx) => definition.preview(args, ctx)
+            : undefined,
     };
 }
 //# sourceMappingURL=types.js.map

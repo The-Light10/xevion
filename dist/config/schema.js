@@ -1,5 +1,8 @@
 import { z } from "zod";
-export const providerIdSchema = z.enum(["ollama", "openai-compatible", "anthropic", "google"]);
+import { PROVIDER_IDS, normalizeProviderId } from "../providers/presets.js";
+export const providerIdSchema = z.preprocess((value) => (typeof value === "string" ? normalizeProviderId(value) : value), z.string().refine((value) => PROVIDER_IDS.includes(value), {
+    message: `provider non valido. Valori ammessi: ${PROVIDER_IDS.join(", ")}`,
+}));
 export const permissionModeSchema = z.enum(["allow", "ask", "deny"]);
 export const permissionRuleSchema = z.object({
     tool: z.string().optional(),

@@ -29,6 +29,9 @@ export const bashTool = defineTool({
         additionalProperties: false,
     },
     risk: "high",
+    preview(args) {
+        return `$ ${args.command}`;
+    },
     async run(args, ctx) {
         const sh = shell();
         return await new Promise((resolve, reject) => {

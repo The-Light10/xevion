@@ -1,5 +1,6 @@
 import type { Message, Provider, ProviderEvent, StreamOptions, ToolCall, ToolParam } from "./types.js";
 import { estimateCost } from "./registry.js";
+import { ToolsUnsupportedError, fetchWithRetry } from "./http.js";
 
 type Incoming = {
   choices?: Array<{
@@ -92,19 +93,18 @@ export const openAICompatibleProvider: Provider = {
 
     let response: Response;
     try {
-      response = await fetch(`${base}/chat/completions`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body),
-        signal: opts.signal,
-      });
+      response = await fetchWithRetry(
+        `${base}/chat/completions`,
+        { method: "POST", headers, body: JSON.stringify(body), signal: opts.signal },
+        { signal: opts.signal, onRetry: opts.onNotice },
+      );
     } catch (error) {
-      if ((error as Error).name === "AbortError") return;
-      throw new Error(`Connessione al provider non riuscita: ${(error as Error).message}`);
-    }
-    if (!response.ok) {
-      const detail = await response.text().catch(() => "");
-      throw new Error(`Provider HTTP ${response.status}: ${detail.slice(0, 500)}`);
+      if ((error as Error).name === "AbortError" || opts.signal?.aborted) return;
+      if (error instanceof ToolsUnsupportedError) throw error;
+      if (error instanceof TypeError) {
+        throw new Error(`Connessione a ${base} non riuscita: ${(error.cause as Error | undefined)?.message ?? error.message}`);
+      }
+      throw error;
     }
     const partials = new Map<number, { id?: string; name?: string; arguments: string }>();
     for await (const data of sseEvents(response, opts.signal)) {

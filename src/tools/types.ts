@@ -20,6 +20,8 @@ export interface Tool {
   risk: Risk;
   parse: (value: unknown) => ParseResult;
   run: (args: Record<string, unknown>, ctx: ToolContext) => Promise<string>;
+  /** Anteprima mostrata nella richiesta di permesso (es. diff). */
+  preview?: (args: Record<string, unknown>, ctx: ToolContext) => string;
 }
 
 export interface ToolSpec {
@@ -39,6 +41,7 @@ export type ToolDefinition<S extends z.ZodTypeAny> = {
   jsonSchema: JsonSchema;
   risk: Risk;
   run: (args: z.infer<S>, ctx: ToolContext) => Promise<string>;
+  preview?: (args: z.infer<S>, ctx: ToolContext) => string;
 };
 
 export function defineTool<S extends z.ZodTypeAny>(definition: ToolDefinition<S>): Tool {
@@ -60,5 +63,8 @@ export function defineTool<S extends z.ZodTypeAny>(definition: ToolDefinition<S>
     run(args, ctx) {
       return definition.run(args as z.infer<S>, ctx);
     },
+    preview: definition.preview
+      ? (args, ctx) => definition.preview!(args as z.infer<S>, ctx)
+      : undefined,
   };
 }

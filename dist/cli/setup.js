@@ -1,8 +1,11 @@
 import { createInterface } from "node:readline/promises";
+import { getPreset } from "../providers/presets.js";
 import { OLLAMA_DEFAULT_HOST, ensureOllamaRuntime, findOllamaBinary, hasOllamaModel, isLocalOllamaUrl, isServerUp, pullOllamaModel, startOllamaServer, } from "../runtime/ollama.js";
 async function confirm(question, options) {
     if (options.autoYes)
         return true;
+    if (options.confirm)
+        return options.confirm(question);
     if (!process.stdin.isTTY)
         return false;
     const rl = createInterface({ input: process.stdin, output: process.stdout });
@@ -26,7 +29,7 @@ function modelSizeHint(model) {
     return "alcune centinaia di MB";
 }
 export async function ensureLocalRuntime(config, options = {}) {
-    if (config.provider !== "ollama")
+    if (getPreset(config.provider).adapter !== "ollama")
         return;
     const baseUrl = config.baseUrl ?? OLLAMA_DEFAULT_HOST;
     if (!isLocalOllamaUrl(baseUrl))

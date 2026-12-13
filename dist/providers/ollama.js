@@ -1,3 +1,4 @@
+import { ToolsUnsupportedError, looksLikeToolsUnsupported } from "./http.js";
 function toMessage(message) {
     if (message.role === "assistant" && message.toolCalls?.length) {
         return {
@@ -54,7 +55,7 @@ export const ollamaProvider = {
             body.options = { temperature: opts.temperature };
         let response;
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 60_000);
+        const timer = setTimeout(() => controller.abort(), 300_000);
         const abortRequest = () => controller.abort();
         opts.signal?.addEventListener("abort", abortRequest, { once: true });
         try {
@@ -79,6 +80,11 @@ export const ollamaProvider = {
         }
         if (!response.ok) {
             const detail = await response.text().catch(() => "");
+            if (looksLikeToolsUnsupported(response.status, detail))
+                throw new ToolsUnsupportedError(detail);
+            if (response.status === 404) {
+                throw new Error(`Modello ${opts.model} non installato in Ollama. Esegui \`xevion setup\` o \`ollama pull ${opts.model}\`.`);
+            }
             throw new Error(`Ollama HTTP ${response.status}: ${detail.slice(0, 500)}`);
         }
         if (!response.body)

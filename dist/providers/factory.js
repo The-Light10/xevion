@@ -1,14 +1,11 @@
 import { openAICompatibleProvider } from "./openai-compatible.js";
 import { ollamaProvider } from "./ollama.js";
+import { getPreset } from "./presets.js";
 export function getProvider(id) {
-    if (id === "ollama")
-        return ollamaProvider;
-    if (id === "openai-compatible")
-        return openAICompatibleProvider;
-    throw new Error(`Provider ${id} non disponibile in questa versione`);
+    return getPreset(id).adapter === "ollama" ? ollamaProvider : openAICompatibleProvider;
 }
-export const DEFAULT_BASE_URL = {
-    ollama: "http://127.0.0.1:11434",
-    "openai-compatible": "https://api.openai.com/v1",
-};
+/** Endpoint effettivo: quello configurato, altrimenti quello del preset. */
+export function resolveBaseUrl(id, configured) {
+    return configured ?? getPreset(id).baseUrl;
+}
 //# sourceMappingURL=factory.js.map

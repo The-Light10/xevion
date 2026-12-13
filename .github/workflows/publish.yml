@@ -18,13 +18,19 @@ jobs:
           node-version: 22
           cache: npm
           registry-url: https://registry.npmjs.org
-      # npm staged publishing requires npm >= 11.15.0 and Node >= 22.14.0.
+      # Il trusted publishing (OIDC) richiede npm >= 11.5.1.
       - run: npm install -g npm@latest
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-      # The npm token is stage-only: a maintainer approves with 2FA.
-      - run: npm stage publish --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Check whether this version is already published
+        id: check
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "xevion@$VERSION" version >/dev/null 2>&1; then
+            echo "xevion@$VERSION is already on npm: skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.skip != 'true'
+        run: npm ci
+      - if: steps.check.outputs.skip != 'true'
+        run: npm run typecheck && npm test && npm run build
+      - if: steps.check.outputs.skip != 'true'
+        run: npm publish --access public --provenance

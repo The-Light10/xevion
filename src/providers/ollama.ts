@@ -1,3 +1,4 @@
+import { ToolsUnsupportedError, looksLikeToolsUnsupported } from "./http.js";
 import type { Message, Provider, ProviderEvent, StreamOptions, ToolCall, ToolParam } from "./types.js";
 
 type Incoming = {
@@ -66,7 +67,7 @@ export const ollamaProvider: Provider = {
 
     let response: Response;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 60_000);
+    const timer = setTimeout(() => controller.abort(), 300_000);
     const abortRequest = (): void => controller.abort();
     opts.signal?.addEventListener("abort", abortRequest, { once: true });
     try {
@@ -90,6 +91,10 @@ export const ollamaProvider: Provider = {
     }
     if (!response.ok) {
       const detail = await response.text().catch(() => "");
+      if (looksLikeToolsUnsupported(response.status, detail)) throw new ToolsUnsupportedError(detail);
+      if (response.status === 404) {
+        throw new Error(`Modello ${opts.model} non installato in Ollama. Esegui \`xevion setup\` o \`ollama pull ${opts.model}\`.`);
+      }
       throw new Error(`Ollama HTTP ${response.status}: ${detail.slice(0, 500)}`);
     }
     if (!response.body) return;

@@ -1,5 +1,6 @@
 import { createInterface } from "node:readline/promises";
 import type { XevionConfig } from "../config/schema.js";
+import { getPreset } from "../providers/presets.js";
 import {
   OLLAMA_DEFAULT_HOST,
   ensureOllamaRuntime,
@@ -14,10 +15,13 @@ import {
 export interface SetupOptions {
   autoYes?: boolean;
   onProgress?: (line: string) => void;
+  /** Domanda di conferma fornita dalla sessione (evita un secondo readline). */
+  confirm?: (question: string) => Promise<boolean>;
 }
 
 async function confirm(question: string, options: SetupOptions): Promise<boolean> {
   if (options.autoYes) return true;
+  if (options.confirm) return options.confirm(question);
   if (!process.stdin.isTTY) return false;
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   try {
@@ -37,7 +41,7 @@ function modelSizeHint(model: string): string {
 }
 
 export async function ensureLocalRuntime(config: XevionConfig, options: SetupOptions = {}): Promise<void> {
-  if (config.provider !== "ollama") return;
+  if (getPreset(config.provider).adapter !== "ollama") return;
   const baseUrl = config.baseUrl ?? OLLAMA_DEFAULT_HOST;
   if (!isLocalOllamaUrl(baseUrl)) return;
 

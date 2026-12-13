@@ -1,7 +1,7 @@
 {
   "name": "xevion",
-  "version": "0.1.3",
-  "description": "Xevion - an autonomous terminal coding agent",
+  "version": "0.2.0",
+  "description": "Xevion - terminal coding agent that runs free models: local (Ollama, LM Studio) or free cloud tiers (OpenRouter, Groq, Gemini, Cerebras, Mistral)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/The-Light10/xevion.git"
@@ -25,7 +25,6 @@
   },
   "scripts": {
     "prepublishOnly": "npm run typecheck && npm test && npm run build",
-    "postinstall": "node dist/postinstall.js",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "npm run build:test && node scripts/run-tests.mjs",
@@ -35,7 +34,14 @@
   "keywords": [
     "cli",
     "coding-agent",
+    "ai",
+    "llm",
     "local-llm",
+    "ollama",
+    "openrouter",
+    "groq",
+    "gemini",
+    "free",
     "terminal"
   ],
   "license": "MIT",

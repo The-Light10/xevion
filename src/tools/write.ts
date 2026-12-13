@@ -1,8 +1,9 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { z } from "zod";
 import { defineTool } from "./types.js";
 import { resolveInProject } from "./safepath.js";
+import { lineDiff } from "./diff.js";
 
 const schema = z.object({
   path: z.string().min(1),
@@ -23,6 +24,17 @@ export const writeTool = defineTool({
     additionalProperties: false,
   },
   risk: "high",
+  preview(args, ctx) {
+    const absolute = resolveInProject(ctx.cwd, args.path);
+    if (!existsSync(absolute)) {
+      const lines = args.content.split(/\r?\n/);
+      const shown = lines.slice(0, 40).map((line) => `+${line}`);
+      if (lines.length > 40) shown.push(`... (${lines.length - 40} righe non mostrate)`);
+      return [`+++ ${args.path} (nuovo file)`, ...shown].join("\n");
+    }
+    const before = readFileSync(absolute, "utf8");
+    return [`--- ${args.path}`, `+++ ${args.path} (sovrascrive)`, ...lineDiff(before, args.content)].join("\n");
+  },
   async run(args, ctx) {
     const absolute = resolveInProject(ctx.cwd, args.path);
     mkdirSync(dirname(absolute), { recursive: true });
