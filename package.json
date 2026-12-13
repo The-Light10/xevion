@@ -25,7 +25,7 @@
   },
   "scripts": {
     "prepublishOnly": "npm run typecheck && npm test && npm run build",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node -e \"require('fs').chmodSync('dist/cli/index.js',0o755)\"",
     "typecheck": "tsc --noEmit",
     "test": "npm run build:test && node scripts/run-tests.mjs",
     "build:test": "tsc -p tsconfig.test.json",
