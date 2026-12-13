@@ -15,7 +15,8 @@ export const site = {
   npm: "https://www.npmjs.com/package/xevion",
   releases: "https://github.com/The-Light10/xevion/releases",
   license: "MIT",
-  npmRelease: "published",
+  install: "npm install -g https://github.com/The-Light10/xevion/archive/refs/heads/main.tar.gz",
+  npmVersion: "0.1.1",
 };
 
 export const nav = [
@@ -112,12 +113,12 @@ export const osTabs = [
     name: "Linux",
     requirement: "Node.js 20 or newer and npm. For local mode Xevion can install Ollama for you.",
     note: "There is no native .deb / .rpm / .pkg.tar package yet. All Linux distributions install the same way, through npm.",
-    command: "npm install -g xevion",
+    command: "npm install -g https://github.com/The-Light10/xevion/archive/refs/heads/main.tar.gz",
     start: "xevion",
     distros: [
-      { id: "debian", label: "Debian / Ubuntu", command: "npm install -g xevion" },
-      { id: "fedora", label: "Fedora", command: "npm install -g xevion" },
-      { id: "arch", label: "Arch Linux", command: "npm install -g xevion" },
+      { id: "debian", label: "Debian / Ubuntu", command: "npm install -g https://github.com/The-Light10/xevion/archive/refs/heads/main.tar.gz" },
+      { id: "fedora", label: "Fedora", command: "npm install -g https://github.com/The-Light10/xevion/archive/refs/heads/main.tar.gz" },
+      { id: "arch", label: "Arch Linux", command: "npm install -g https://github.com/The-Light10/xevion/archive/refs/heads/main.tar.gz" },
     ],
   },
   {
@@ -127,7 +128,7 @@ export const osTabs = [
     name: "Windows",
     requirement: "Node.js 20 or newer (includes npm), Windows 10 or newer.",
     note: "Use PowerShell or Windows Terminal. A standalone .exe installer is not available yet.",
-    command: "npm install -g xevion",
+    command: "npm install -g https://github.com/The-Light10/xevion/archive/refs/heads/main.tar.gz",
     start: "xevion",
   },
   {
@@ -137,7 +138,7 @@ export const osTabs = [
     name: "macOS",
     requirement: "Node.js 20 or newer, macOS 12 or newer.",
     note: "A .dmg / Homebrew formula is not available yet. Install through npm.",
-    command: "npm install -g xevion",
+    command: "npm install -g https://github.com/The-Light10/xevion/archive/refs/heads/main.tar.gz",
     start: "xevion",
   },
 ];
@@ -182,7 +183,8 @@ export const docs = [
     status: "available",
     items: [
       "Requirement: Node.js 20 or newer.",
-      "Global install: `npm install -g xevion`.",
+      "Global install, latest version from GitHub: `npm install -g https://github.com/The-Light10/xevion/archive/refs/heads/main.tar.gz`.",
+      "`npm install -g xevion` from the npm registry still gives the older 0.1.1 release.",
       "From source: clone the repo, then `npm install && npm run build && npm install -g .`.",
       "Local mode: `xevion setup` finds Ollama, starts it, and offers to download the runtime and model if they are missing.",
     ],

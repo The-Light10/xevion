@@ -86,7 +86,8 @@ test("links are relative so the site works under a sub-path", () => {
 
 test("site version matches the CLI package", () => {
   const cli = JSON.parse(readFileSync(join(root, "..", "..", "package.json"), "utf8"));
-  assert.ok(html["download.html"].includes(`Xevion ${cli.version} is published on npm`), "release note must show the CLI version");
+  assert.ok(html["download.html"].includes(`Xevion ${cli.version} installs straight from GitHub`), "release note must show the CLI version");
+  assert.ok(!all.includes("is published on npm"), "must not claim an npm release that does not exist");
 });
 
 test("download page separates SaaS and terminal honestly", () => {
@@ -95,7 +96,7 @@ test("download page separates SaaS and terminal honestly", () => {
   assert.ok(page.includes("Use Xevion directly from your browser. No installation required."));
   assert.ok(page.includes("Coming Soon"));
   assert.ok(page.includes("disabled aria-disabled=\"true\""));
-  assert.ok(page.includes("Published package"), "npm release status must be explicit");
+  assert.ok(page.includes("Older npm package"), "npm release status must be explicit");
   assert.ok(page.includes("https://www.npmjs.com/package/xevion"), "npm package link missing");
   assert.ok(!page.includes("not published yet"), "stale unpublished note found");
   for (const os of ["Linux", "Windows", "macOS", "Debian / Ubuntu", "Fedora", "Arch Linux"]) {
@@ -107,7 +108,7 @@ test("copy buttons carry real commands", () => {
   const page = html["download.html"];
   const commands = [...page.matchAll(/data-copy="([^"]+)"/g)].map((match) => decode(match[1]));
   assert.ok(commands.length >= 10, "expected copyable commands");
-  assert.ok(commands.includes("npm install -g xevion"));
+  assert.ok(commands.includes("npm install -g https://github.com/The-Light10/xevion/archive/refs/heads/main.tar.gz"));
   assert.ok(commands.includes("xevion --version"));
   assert.ok(commands.some((command) => command.includes("git clone https://github.com/The-Light10/xevion.git")));
   for (const command of commands) assert.ok(command.trim().length > 1, "empty copy command");

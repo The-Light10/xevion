@@ -22,7 +22,7 @@ import {
   layout,
 } from "./components.mjs";
 
-const releaseNote = `Xevion ${site.version} is published on npm. Install it with npm install -g xevion; Node.js 20 or newer is required.`;
+const releaseNote = `Xevion ${site.version} installs straight from GitHub with the command below; Node.js 20 or newer is required. The npm registry still carries the older ${site.npmVersion} release.`;
 
 function hero() {
   const lines = terminalLines
@@ -95,7 +95,7 @@ function quickStart() {
       </div>
     </div>
     <ol class="steps">
-      <li><span class="steps__num">1</span><div><h3>Install</h3>${copyBlock("npm install -g xevion")}</div></li>
+      <li><span class="steps__num">1</span><div><h3>Install</h3>${copyBlock(site.install)}</div></li>
       <li><span class="steps__num">2</span><div><h3>Launch and pick a free provider in the wizard</h3>${copyBlock("xevion")}</div></li>
       <li><span class="steps__num">3</span><div><h3>See which models are free right now</h3>${copyBlock("xevion models --free")}</div></li>
     </ol>
@@ -243,7 +243,7 @@ export function downloadPage() {
         ${osTabs.map((os, index) => osPanel(os, index)).join("\n")}
       </div>
     </div>
-    <p class="panel-note">Published package: <a class="text-link" href="${esc(site.npm)}" target="_blank" rel="noopener noreferrer">npmjs.com/package/xevion ${icon("arrow")}</a></p>
+    <p class="panel-note">Source and releases: <a class="text-link" href="${esc(site.github)}" target="_blank" rel="noopener noreferrer">github.com/The-Light10/xevion ${icon("arrow")}</a> · Older npm package: <a class="text-link" href="${esc(site.npm)}" target="_blank" rel="noopener noreferrer">npmjs.com/package/xevion</a></p>
   </div>
 </section>
 
@@ -389,7 +389,7 @@ export function termsPage() {
   <h2>Third-party providers</h2>
   <p>When you choose a cloud provider, its own terms, pricing and rate limits apply. Xevion does not proxy, resell or mark up those services.</p>
   <h2>Availability</h2>
-  <p>The terminal client is available on npm and from source. The browser service described as Coming Soon does not exist yet and no obligation is created by its description.</p>
+  <p>The terminal client is available from GitHub, from source, and in an older version on npm. The browser service described as Coming Soon does not exist yet and no obligation is created by its description.</p>
   <h2>Warranty</h2>
   <p>The software is provided “as is”, without warranty of any kind. See the LICENSE file in the repository for the full text.</p>
 </div></section>`,

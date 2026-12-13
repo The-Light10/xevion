@@ -9,9 +9,13 @@ Legge e modifica i file del progetto, esegue comandi e cerca nel codice, chieden
 Richiede Node.js 20 o superiore.
 
 ```bash
-npm install -g xevion
+npm install -g https://github.com/The-Light10/xevion/archive/refs/heads/main.tar.gz
 xevion
 ```
+
+Se npm dà errore EACCES, installa nella tua cartella utente: `npm_config_prefix="$HOME/.local" npm install -g ...` e assicurati che `~/.local/bin` sia nel PATH.
+
+Su npm (`npm install -g xevion`) c'è ancora la vecchia 0.1.1.
 
 Al primo avvio un wizard ti fa scegliere provider, chiave (se serve) e modello, leggendo l'elenco reale dei modelli disponibili.
 
